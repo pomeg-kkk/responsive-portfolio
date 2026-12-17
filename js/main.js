@@ -9,6 +9,7 @@ const navLinks = document.querySelectorAll(".nav-menu a");
 const themeToggle = document.querySelector("#theme-toggle");
 const scrollTopButton = document.querySelector("#scroll-top");
 const revealElements = document.querySelectorAll(".reveal");
+const typingText = document.querySelector("#typing-text");
 
 const contactForm = document.querySelector("#contact-form");
 const formFields = contactForm.querySelectorAll("input, textarea");
@@ -41,6 +42,7 @@ const formState = {
 const projectState = {
     status: "idle",
     repos: [],
+    selectedLanguage: "all",
     errorMessage: ""
 };
 
@@ -103,8 +105,14 @@ desktopMedia.addEventListener("change", (event) => {
 
 
 /* =========================================
-   4. 다크 모드
+   4. 다크 모드 및 시스템 테마 감지
 ========================================= */
+
+const systemTheme = window.matchMedia(
+    "(prefers-color-scheme: dark)"
+);
+
+let hasManualTheme = false;
 
 const renderTheme = () => {
 
@@ -127,6 +135,10 @@ const renderTheme = () => {
 
 };
 
+// 기본 시스템 테마 확인
+state.theme = systemTheme.matches ? "dark" : "light";
+
+// 저장된 사용자 설정 확인
 try {
 
     const savedTheme = localStorage.getItem("theme");
@@ -134,6 +146,8 @@ try {
     if (savedTheme === "dark" || savedTheme === "light") {
 
         state.theme = savedTheme;
+
+        hasManualTheme = true;
 
     }
 
@@ -145,10 +159,13 @@ try {
 
 renderTheme();
 
+// 사용자 테마 변경
 themeToggle.addEventListener("click", () => {
 
     state.theme =
         state.theme === "light" ? "dark" : "light";
+
+    hasManualTheme = true;
 
     renderTheme();
 
@@ -159,6 +176,19 @@ themeToggle.addEventListener("click", () => {
     } catch (error) {
 
         console.warn("테마 설정을 저장할 수 없습니다.", error);
+
+    }
+
+});
+
+// 시스템 테마 변경 감지
+systemTheme.addEventListener("change", (event) => {
+
+    if (!hasManualTheme) {
+
+        state.theme = event.matches ? "dark" : "light";
+
+        renderTheme();
 
     }
 
@@ -257,14 +287,57 @@ if ("IntersectionObserver" in window) {
 
 
 /* =========================================
-   8. 이메일 검사용 정규표현식
+   8. Hero 타이핑 애니메이션
+========================================= */
+
+const startTyping = () => {
+
+    const reduceMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (reduceMotion) {
+
+        return;
+
+    }
+
+    const originalText = typingText.textContent.trim();
+
+    const characters = [...originalText];
+
+    let index = 0;
+
+    typingText.textContent = "";
+
+    const typeCharacter = () => {
+
+        if (index < characters.length) {
+
+            typingText.textContent += characters[index];
+
+            index += 1;
+
+            setTimeout(typeCharacter, 60);
+
+        }
+
+    };
+
+    typeCharacter();
+
+};
+
+
+/* =========================================
+   9. 이메일 검사용 정규표현식
 ========================================= */
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 
 /* =========================================
-   9. 입력 필드 렌더링
+   10. 입력 필드 렌더링
 ========================================= */
 
 const renderField = (field) => {
@@ -291,7 +364,7 @@ const renderField = (field) => {
 
 
 /* =========================================
-   10. 입력값 유효성 검사
+   11. 입력값 유효성 검사
 ========================================= */
 
 const validateField = (field) => {
@@ -339,7 +412,7 @@ const validateField = (field) => {
 
 
 /* =========================================
-   11. 성공 메시지 렌더링
+   12. 성공 메시지 렌더링
 ========================================= */
 
 const renderFormSuccess = () => {
@@ -354,7 +427,7 @@ const renderFormSuccess = () => {
 
 
 /* =========================================
-   12. 실시간 입력값 검사
+   13. 실시간 입력값 검사
 ========================================= */
 
 formFields.forEach((field) => {
@@ -373,7 +446,7 @@ formFields.forEach((field) => {
 
 
 /* =========================================
-   13. Contact 폼 제출
+   14. Contact 폼 제출
 ========================================= */
 
 contactForm.addEventListener("submit", (event) => {
@@ -420,7 +493,7 @@ contactForm.addEventListener("submit", (event) => {
 
 
 /* =========================================
-   14. GitHub API 설정
+   15. GitHub API 설정
 ========================================= */
 
 const GITHUB_USERNAME = "pomeg-kkk";
@@ -430,7 +503,7 @@ const GITHUB_API =
 
 
 /* =========================================
-   15. HTML 특수문자 처리
+   16. HTML 특수문자 처리
 ========================================= */
 
 const escapeHTML = (value) => {
@@ -452,12 +525,11 @@ const escapeHTML = (value) => {
 
 
 /* =========================================
-   16. 프로젝트 카드 생성
+   17. 프로젝트 카드 생성
 ========================================= */
 
 const createProjectCard = (repo) => {
 
-    // 구조분해 할당
     const {
         name,
         description,
@@ -469,7 +541,6 @@ const createProjectCard = (repo) => {
     const repoUrl =
         `https://github.com/${GITHUB_USERNAME}/${encodeURIComponent(name)}`;
 
-    // 템플릿 리터럴로 HTML 생성
     return `
 
         <article class="project-card">
@@ -512,14 +583,76 @@ const createProjectCard = (repo) => {
 
 
 /* =========================================
-   17. 프로젝트 상태에 따른 렌더링
+   18. 언어별 필터 버튼 생성
+========================================= */
+
+const renderFilterButtons = () => {
+
+    // 저장소 언어 목록 추출
+    const languages = projectState.repos.map(
+        (repo) => repo.language || "기타"
+    );
+
+    // Set으로 중복 언어 제거
+    const uniqueLanguages = [...new Set(languages)].sort();
+
+    const filterOptions = ["all", ...uniqueLanguages];
+
+    filterButtons.innerHTML = "";
+
+    filterOptions.forEach((language) => {
+
+        const button = document.createElement("button");
+
+        button.type = "button";
+
+        button.dataset.language = language;
+
+        button.textContent =
+            language === "all" ? "전체" : language;
+
+        filterButtons.appendChild(button);
+
+    });
+
+};
+
+
+/* =========================================
+   19. 프로젝트 필터링
+========================================= */
+
+const getFilteredProjects = () => {
+
+    const { repos, selectedLanguage } = projectState;
+
+    if (selectedLanguage === "all") {
+
+        return repos;
+
+    }
+
+    return repos.filter((repo) => {
+
+        return (repo.language || "기타") === selectedLanguage;
+
+    });
+
+};
+
+
+/* =========================================
+   20. 프로젝트 상태별 렌더링
 ========================================= */
 
 const renderProjects = () => {
 
-    const { status, repos, errorMessage } = projectState;
+    const {
+        status,
+        errorMessage,
+        selectedLanguage
+    } = projectState;
 
-    // 기존 화면 초기화
     projectList.innerHTML = "";
     projectStatus.textContent = "";
     retryButton.hidden = true;
@@ -532,7 +665,6 @@ const renderProjects = () => {
 
     switch (status) {
 
-        // 로딩 상태
         case "loading":
 
             projectStatus.textContent =
@@ -541,25 +673,48 @@ const renderProjects = () => {
             break;
 
 
-        // 성공 상태
         case "success":
 
             filterButtons.hidden = false;
 
-            filterButtons
-                .querySelector('[data-language="all"]')
-                .classList.add("active");
+            // 선택된 필터 버튼 스타일 변경
+            filterButtons.querySelectorAll("button").forEach(
+                (button) => {
 
-            projectList.innerHTML = repos
+                    const isActive =
+                        button.dataset.language === selectedLanguage;
 
-                .map(createProjectCard)
+                    button.classList.toggle("active", isActive);
 
-                .join("");
+                    button.setAttribute(
+                        "aria-pressed",
+                        String(isActive)
+                    );
+
+                }
+            );
+
+            // 선택된 언어의 저장소 목록
+            const filteredProjects = getFilteredProjects();
+
+            if (filteredProjects.length === 0) {
+
+                projectStatus.textContent =
+                    "표시할 프로젝트가 없습니다.";
+
+            } else {
+
+                projectList.innerHTML = filteredProjects
+
+                    .map(createProjectCard)
+
+                    .join("");
+
+            }
 
             break;
 
 
-        // 빈 데이터 상태
         case "empty":
 
             projectStatus.textContent =
@@ -568,7 +723,6 @@ const renderProjects = () => {
             break;
 
 
-        // 에러 상태
         case "error":
 
             projectStatus.textContent =
@@ -584,19 +738,45 @@ const renderProjects = () => {
 
 
 /* =========================================
-   18. GitHub API 비동기 호출
+   21. 필터 버튼 클릭 이벤트
+========================================= */
+
+filterButtons.addEventListener("click", (event) => {
+
+    const button = event.target.closest(
+        "button[data-language]"
+    );
+
+    if (!button || projectState.status !== "success") {
+
+        return;
+
+    }
+
+    // 필터 상태 변경
+    projectState.selectedLanguage = button.dataset.language;
+
+    // 화면 업데이트
+    renderProjects();
+
+});
+
+
+/* =========================================
+   22. GitHub API 비동기 호출
 ========================================= */
 
 const loadProjects = async () => {
 
-    // 중복 요청 방지
     if (projectState.status === "loading") {
+
         return;
+
     }
 
-    // 로딩 상태로 변경
     projectState.status = "loading";
     projectState.repos = [];
+    projectState.selectedLanguage = "all";
     projectState.errorMessage = "";
 
     renderProjects();
@@ -608,7 +788,6 @@ const loadProjects = async () => {
 
         const perPage = 100;
 
-        // 저장소 목록을 페이지 단위로 가져오기
         while (true) {
 
             const requestUrl =
@@ -616,7 +795,6 @@ const loadProjects = async () => {
 
             const response = await fetch(requestUrl);
 
-            // HTTP 응답 상태 확인
             if (!response.ok) {
 
                 if (
@@ -636,7 +814,6 @@ const loadProjects = async () => {
 
             }
 
-            // JSON 데이터 변환
             const data = await response.json();
 
             if (!Array.isArray(data)) {
@@ -649,7 +826,6 @@ const loadProjects = async () => {
 
             repositories = repositories.concat(data);
 
-            // 마지막 페이지인지 확인
             if (data.length < perPage) {
 
                 break;
@@ -662,9 +838,14 @@ const loadProjects = async () => {
 
         projectState.repos = repositories;
 
-        // 성공 또는 빈 상태로 변경
         projectState.status =
             repositories.length === 0 ? "empty" : "success";
+
+        if (projectState.status === "success") {
+
+            renderFilterButtons();
+
+        }
 
         renderProjects();
 
@@ -674,7 +855,6 @@ const loadProjects = async () => {
 
     } catch (error) {
 
-        // 실패 상태로 변경
         projectState.status = "error";
 
         projectState.errorMessage = error.message;
@@ -689,7 +869,7 @@ const loadProjects = async () => {
 
 
 /* =========================================
-   19. API 재시도 이벤트
+   23. API 재시도 이벤트
 ========================================= */
 
 retryButton.addEventListener("click", () => {
@@ -700,8 +880,10 @@ retryButton.addEventListener("click", () => {
 
 
 /* =========================================
-   20. 애플리케이션 초기화
+   24. 애플리케이션 초기화
 ========================================= */
+
+startTyping();
 
 loadProjects();
 
