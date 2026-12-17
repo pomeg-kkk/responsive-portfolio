@@ -9,7 +9,15 @@ const navLinks = document.querySelectorAll(".nav-menu a");
 const themeToggle = document.querySelector("#theme-toggle");
 const scrollTopButton = document.querySelector("#scroll-top");
 const revealElements = document.querySelectorAll(".reveal");
+
 const contactForm = document.querySelector("#contact-form");
+const formFields = contactForm.querySelectorAll("input, textarea");
+const formSuccess = document.querySelector("#form-success");
+
+const projectList = document.querySelector("#project-list");
+const projectStatus = document.querySelector("#project-status");
+const retryButton = document.querySelector("#retry-btn");
+const filterButtons = document.querySelector("#filter-buttons");
 
 
 /* =========================================
@@ -19,6 +27,21 @@ const contactForm = document.querySelector("#contact-form");
 const state = {
     theme: "light",
     menuOpen: false
+};
+
+const formState = {
+    errors: {
+        name: "",
+        email: "",
+        message: ""
+    },
+    success: false
+};
+
+const projectState = {
+    status: "idle",
+    repos: [],
+    errorMessage: ""
 };
 
 
@@ -52,7 +75,6 @@ hamburger.addEventListener("click", () => {
 
 });
 
-// 메뉴 선택 시 모바일 메뉴 닫기
 navLinks.forEach((link) => {
 
     link.addEventListener("click", () => {
@@ -65,7 +87,6 @@ navLinks.forEach((link) => {
 
 });
 
-// 데스크톱 전환 시 메뉴 상태 초기화
 const desktopMedia = window.matchMedia("(min-width: 768px)");
 
 desktopMedia.addEventListener("change", (event) => {
@@ -106,7 +127,6 @@ const renderTheme = () => {
 
 };
 
-// 저장된 테마 불러오기
 try {
 
     const savedTheme = localStorage.getItem("theme");
@@ -125,7 +145,6 @@ try {
 
 renderTheme();
 
-// 테마 변경 이벤트
 themeToggle.addEventListener("click", () => {
 
     state.theme =
@@ -154,7 +173,7 @@ const handleScroll = () => {
 
     const scrollPosition = window.scrollY;
 
-    // 60px 이상 스크롤하면 헤더 스타일 변경
+    // 60px 이상에서 헤더 스타일 변경
     if (scrollPosition >= 60) {
 
         header.classList.add("scrolled");
@@ -165,7 +184,7 @@ const handleScroll = () => {
 
     }
 
-    // 300px 이상 스크롤하면 버튼 표시
+    // 300px 이상에서 스크롤 탑 버튼 표시
     scrollTopButton.hidden = scrollPosition < 300;
 
 };
@@ -188,11 +207,8 @@ scrollTopButton.addEventListener("click", () => {
     ).matches;
 
     window.scrollTo({
-
         top: 0,
-
         behavior: reduceMotion ? "auto" : "smooth"
-
     });
 
 });
@@ -241,28 +257,9 @@ if ("IntersectionObserver" in window) {
 
 
 /* =========================================
-   8. Contact 폼 요소 및 상태 관리
+   8. 이메일 검사용 정규표현식
 ========================================= */
 
-const formFields = contactForm.querySelectorAll(
-    "input, textarea"
-);
-
-const formSuccess = document.querySelector("#form-success");
-
-const formState = {
-
-    errors: {
-        name: "",
-        email: "",
-        message: ""
-    },
-
-    success: false
-
-};
-
-// 이메일 형식 검사용 정규표현식
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 
@@ -278,16 +275,13 @@ const renderField = (field) => {
 
     const errorMessage = formState.errors[field.id];
 
-    // 오류 메시지 화면 표시
     errorElement.textContent = errorMessage;
 
-    // 오류 상태에 따라 클래스 변경
     field.classList.toggle(
         "invalid",
         errorMessage !== ""
     );
 
-    // 웹 접근성 속성 변경
     field.setAttribute(
         "aria-invalid",
         String(errorMessage !== "")
@@ -302,15 +296,12 @@ const renderField = (field) => {
 
 const validateField = (field) => {
 
-    // 구조분해 할당
     const { id, value } = field;
 
-    // 문자열 앞뒤 공백 제거
     const trimmedValue = value.trim();
 
     let errorMessage = "";
 
-    // 필수 입력값 검사
     if (trimmedValue === "") {
 
         switch (id) {
@@ -338,10 +329,8 @@ const validateField = (field) => {
 
     }
 
-    // 상태 변경
     formState.errors[id] = errorMessage;
 
-    // 화면 업데이트
     renderField(field);
 
     return errorMessage === "";
@@ -384,12 +373,11 @@ formFields.forEach((field) => {
 
 
 /* =========================================
-   13. Contact 폼 제출 이벤트
+   13. Contact 폼 제출
 ========================================= */
 
 contactForm.addEventListener("submit", (event) => {
 
-    // 기본 제출 동작 방지
     event.preventDefault();
 
     formState.success = false;
@@ -398,7 +386,6 @@ contactForm.addEventListener("submit", (event) => {
 
     let isValid = true;
 
-    // 모든 입력 필드 검증
     formFields.forEach((field) => {
 
         if (!validateField(field)) {
@@ -409,7 +396,6 @@ contactForm.addEventListener("submit", (event) => {
 
     });
 
-    // 입력값 오류 처리
     if (!isValid) {
 
         const firstInvalid = contactForm.querySelector(
@@ -422,13 +408,10 @@ contactForm.addEventListener("submit", (event) => {
 
     }
 
-    // 정상 입력 시 폼 초기화
     contactForm.reset();
 
-    // 성공 상태 변경
     formState.success = true;
 
-    // 화면 업데이트
     renderFormSuccess();
 
     console.log("폼 유효성 검사 성공");
@@ -437,7 +420,289 @@ contactForm.addEventListener("submit", (event) => {
 
 
 /* =========================================
-   14. JavaScript 초기화 확인
+   14. GitHub API 설정
 ========================================= */
+
+const GITHUB_USERNAME = "pomeg-kkk";
+
+const GITHUB_API =
+    `https://api.github.com/users/${GITHUB_USERNAME}/repos`;
+
+
+/* =========================================
+   15. HTML 특수문자 처리
+========================================= */
+
+const escapeHTML = (value) => {
+
+    const characters = {
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    };
+
+    return String(value).replace(
+        /[&<>"']/g,
+        (character) => characters[character]
+    );
+
+};
+
+
+/* =========================================
+   16. 프로젝트 카드 생성
+========================================= */
+
+const createProjectCard = (repo) => {
+
+    // 구조분해 할당
+    const {
+        name,
+        description,
+        language,
+        stargazers_count,
+        forks_count
+    } = repo;
+
+    const repoUrl =
+        `https://github.com/${GITHUB_USERNAME}/${encodeURIComponent(name)}`;
+
+    // 템플릿 리터럴로 HTML 생성
+    return `
+
+        <article class="project-card">
+
+            <h3>${escapeHTML(name)}</h3>
+
+            <p>
+                ${escapeHTML(description || "프로젝트 설명이 없습니다.")}
+            </p>
+
+            <div class="project-info">
+
+                <span>
+                    💻 ${escapeHTML(language || "기타")}
+                </span>
+
+                <span>
+                    ⭐ ${escapeHTML(stargazers_count)}
+                </span>
+
+                <span>
+                    🍴 ${escapeHTML(forks_count)}
+                </span>
+
+            </div>
+
+            <a href="${escapeHTML(repoUrl)}"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                GitHub에서 보기 →
+
+            </a>
+
+        </article>
+
+    `;
+
+};
+
+
+/* =========================================
+   17. 프로젝트 상태에 따른 렌더링
+========================================= */
+
+const renderProjects = () => {
+
+    const { status, repos, errorMessage } = projectState;
+
+    // 기존 화면 초기화
+    projectList.innerHTML = "";
+    projectStatus.textContent = "";
+    retryButton.hidden = true;
+    filterButtons.hidden = true;
+
+    projectList.setAttribute(
+        "aria-busy",
+        String(status === "loading")
+    );
+
+    switch (status) {
+
+        // 로딩 상태
+        case "loading":
+
+            projectStatus.textContent =
+                "프로젝트를 불러오는 중...";
+
+            break;
+
+
+        // 성공 상태
+        case "success":
+
+            filterButtons.hidden = false;
+
+            filterButtons
+                .querySelector('[data-language="all"]')
+                .classList.add("active");
+
+            projectList.innerHTML = repos
+
+                .map(createProjectCard)
+
+                .join("");
+
+            break;
+
+
+        // 빈 데이터 상태
+        case "empty":
+
+            projectStatus.textContent =
+                "표시할 프로젝트가 없습니다.";
+
+            break;
+
+
+        // 에러 상태
+        case "error":
+
+            projectStatus.textContent =
+                `프로젝트를 불러올 수 없습니다. ${errorMessage}`;
+
+            retryButton.hidden = false;
+
+            break;
+
+    }
+
+};
+
+
+/* =========================================
+   18. GitHub API 비동기 호출
+========================================= */
+
+const loadProjects = async () => {
+
+    // 중복 요청 방지
+    if (projectState.status === "loading") {
+        return;
+    }
+
+    // 로딩 상태로 변경
+    projectState.status = "loading";
+    projectState.repos = [];
+    projectState.errorMessage = "";
+
+    renderProjects();
+
+    try {
+
+        let repositories = [];
+        let page = 1;
+
+        const perPage = 100;
+
+        // 저장소 목록을 페이지 단위로 가져오기
+        while (true) {
+
+            const requestUrl =
+                `${GITHUB_API}?sort=updated&direction=desc&per_page=${perPage}&page=${page}`;
+
+            const response = await fetch(requestUrl);
+
+            // HTTP 응답 상태 확인
+            if (!response.ok) {
+
+                if (
+                    response.status === 403 ||
+                    response.status === 429
+                ) {
+
+                    throw new Error(
+                        "API 접근이 제한되었습니다. 잠시 후 다시 시도해 주세요."
+                    );
+
+                }
+
+                throw new Error(
+                    `HTTP 오류: ${response.status}`
+                );
+
+            }
+
+            // JSON 데이터 변환
+            const data = await response.json();
+
+            if (!Array.isArray(data)) {
+
+                throw new Error(
+                    "올바르지 않은 응답 데이터입니다."
+                );
+
+            }
+
+            repositories = repositories.concat(data);
+
+            // 마지막 페이지인지 확인
+            if (data.length < perPage) {
+
+                break;
+
+            }
+
+            page += 1;
+
+        }
+
+        projectState.repos = repositories;
+
+        // 성공 또는 빈 상태로 변경
+        projectState.status =
+            repositories.length === 0 ? "empty" : "success";
+
+        renderProjects();
+
+        console.log(
+            `GitHub 저장소 ${repositories.length}개 로딩 완료`
+        );
+
+    } catch (error) {
+
+        // 실패 상태로 변경
+        projectState.status = "error";
+
+        projectState.errorMessage = error.message;
+
+        renderProjects();
+
+        console.error("GitHub API 오류:", error);
+
+    }
+
+};
+
+
+/* =========================================
+   19. API 재시도 이벤트
+========================================= */
+
+retryButton.addEventListener("click", () => {
+
+    loadProjects();
+
+});
+
+
+/* =========================================
+   20. 애플리케이션 초기화
+========================================= */
+
+loadProjects();
 
 console.log("포트폴리오 JavaScript 연결 완료");
