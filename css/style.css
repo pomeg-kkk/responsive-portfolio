@@ -1,5 +1,5 @@
 /* =========================================
-   1. CSS 변수 및 기본 테마
+   1. CSS 변수 및 테마
 ========================================= */
 
 :root {
@@ -10,25 +10,25 @@
     --sub-text: #596579;
     --primary-color: #2563eb;
     --primary-hover: #1d4ed8;
+    --button-text: #ffffff;
     --border-color: #dce3ee;
     --header-bg: #ffffff;
     --error-color: #dc2626;
     --success-color: #15803d;
 
     --shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-
     --font-main: "Malgun Gothic", Arial, sans-serif;
-
     --spacing-sm: 12px;
     --spacing-md: 24px;
     --spacing-lg: 60px;
-
     --radius: 16px;
     --max-width: 1100px;
     --transition: 0.3s ease;
 }
 
+
 /* 다크 모드 */
+
 [data-theme="dark"] {
     --bg-color: #0f172a;
     --section-bg: #111d33;
@@ -37,6 +37,7 @@
     --sub-text: #b5c3d8;
     --primary-color: #60a5fa;
     --primary-hover: #93c5fd;
+    --button-text: #0f172a;
     --border-color: #334155;
     --header-bg: #162238;
     --error-color: #f87171;
@@ -44,6 +45,7 @@
 
     --shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
 }
+
 
 /* =========================================
    2. 기본 스타일 초기화
@@ -57,7 +59,7 @@
 
 html {
     scroll-behavior: smooth;
-    scroll-padding-top: 76px;
+    scroll-padding-top: 80px;
 }
 
 body {
@@ -108,6 +110,7 @@ textarea {
     outline-offset: 4px;
 }
 
+
 /* =========================================
    3. 헤더 및 네비게이션
 ========================================= */
@@ -138,10 +141,11 @@ textarea {
 }
 
 .logo {
-    font-size: 23px;
+    font-size: clamp(17px, 5.6vw, 23px);
     font-weight: 900;
     color: var(--primary-color);
     letter-spacing: -1px;
+    white-space: nowrap;
 }
 
 .nav-menu {
@@ -176,6 +180,7 @@ textarea {
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-shrink: 0;
 }
 
 #theme-toggle,
@@ -195,6 +200,7 @@ textarea {
     background-color: var(--border-color);
     transform: translateY(-2px);
 }
+
 
 /* =========================================
    4. Hero 영역
@@ -259,6 +265,7 @@ textarea {
     flex-wrap: wrap;
 }
 
+
 /* =========================================
    5. 공통 버튼
 ========================================= */
@@ -269,7 +276,7 @@ textarea {
     justify-content: center;
     padding: 14px 26px;
     background-color: var(--primary-color);
-    color: #ffffff;
+    color: var(--button-text);
     border: 2px solid var(--primary-color);
     border-radius: 12px;
     font-size: 16px;
@@ -291,16 +298,9 @@ textarea {
 
 .hero-buttons .btn:last-child:hover {
     background-color: var(--primary-color);
-    color: #ffffff;
+    color: var(--button-text);
 }
 
-[data-theme="dark"] .btn {
-    color: #0f172a;
-}
-
-[data-theme="dark"] .hero-buttons .btn:last-child:hover {
-    color: #0f172a;
-}
 
 /* =========================================
    6. 공통 섹션
@@ -331,6 +331,7 @@ textarea {
 #projects {
     background-color: var(--section-bg);
 }
+
 
 /* =========================================
    7. About 영역
@@ -367,6 +368,7 @@ textarea {
     font-size: 16px;
     margin-bottom: 15px;
 }
+
 
 /* =========================================
    8. Skills 영역
@@ -413,6 +415,7 @@ textarea {
     font-weight: 600;
     background-color: var(--section-bg);
 }
+
 
 /* =========================================
    9. Projects 영역
@@ -480,6 +483,7 @@ textarea {
     color: var(--sub-text);
 }
 
+
 /* 프로젝트 필터 버튼 */
 
 #filter-buttons {
@@ -501,14 +505,10 @@ textarea {
 #filter-buttons button:hover,
 #filter-buttons button.active {
     background-color: var(--primary-color);
-    color: #ffffff;
+    color: var(--button-text);
     border-color: var(--primary-color);
 }
 
-[data-theme="dark"] #filter-buttons button:hover,
-[data-theme="dark"] #filter-buttons button.active {
-    color: #0f172a;
-}
 
 /* API 상태 표시 */
 
@@ -527,13 +527,15 @@ textarea {
     margin: 20px auto;
     padding: 12px 24px;
     background-color: var(--primary-color);
-    color: #ffffff;
+    color: var(--button-text);
     border-radius: 10px;
 }
 
 #retry-btn:hover {
+    background-color: var(--primary-hover);
     transform: translateY(-3px);
 }
+
 
 /* =========================================
    10. Contact 영역
@@ -583,8 +585,14 @@ textarea {
     min-height: 150px;
 }
 
-.form-group .invalid {
+.form-group input.invalid,
+.form-group textarea.invalid {
     border-color: var(--error-color);
+}
+
+.form-group .invalid:focus {
+    border-color: var(--error-color);
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 
 .error {
@@ -604,6 +612,11 @@ textarea {
     font-weight: 700;
     text-align: center;
 }
+
+#form-success:empty {
+    display: none;
+}
+
 
 /* =========================================
    11. Footer
@@ -629,32 +642,35 @@ footer a:hover {
     transform: translateY(-3px);
 }
 
+
 /* =========================================
    12. 스크롤 탑 버튼
+   모바일에서는 상단 헤더에 표시
 ========================================= */
 
 #scroll-top {
     position: fixed;
-    right: 24px;
-    bottom: 24px;
-    width: 50px;
-    height: 50px;
-    border-radius: 50%;
+    top: 15px;
+    right: 124px;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
     background-color: var(--primary-color);
-    color: #ffffff;
-    font-size: 25px;
+    color: var(--button-text);
+    font-size: 22px;
     font-weight: bold;
     box-shadow: var(--shadow);
-    z-index: 999;
+    z-index: 1001;
 }
 
 #scroll-top:hover {
     background-color: var(--primary-hover);
-    transform: translateY(-5px);
+    transform: translateY(-3px);
 }
 
+
 /* =========================================
-   13. 스크롤 애니메이션 준비
+   13. 스크롤 애니메이션
 ========================================= */
 
 .reveal {
@@ -673,6 +689,7 @@ footer a:hover {
     opacity: 1;
     transform: translateY(0);
 }
+
 
 /* =========================================
    14. 태블릿 반응형 (768px 이상)
@@ -731,7 +748,21 @@ footer a:hover {
     #contact-form {
         padding: 40px;
     }
+
+    /* 스크롤 탑 버튼을 오른쪽 하단으로 이동 */
+
+    #scroll-top {
+        top: auto;
+        right: 24px;
+        bottom: 24px;
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        font-size: 25px;
+        z-index: 999;
+    }
 }
+
 
 /* =========================================
    15. 데스크톱 반응형 (1024px 이상)
@@ -778,8 +809,49 @@ footer a:hover {
     }
 }
 
+
 /* =========================================
-   16. 모션 접근성
+   16. 작은 모바일 화면 추가 대응
+========================================= */
+
+@media (max-width: 340px) {
+
+    .navbar {
+        padding: 0 12px;
+    }
+
+    .nav-buttons {
+        gap: 8px;
+    }
+
+    #theme-toggle,
+    #hamburger {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+    }
+
+    #scroll-top {
+        top: 18px;
+        right: 100px;
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+    }
+
+    .section {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    #contact-form {
+        padding: 20px;
+    }
+}
+
+
+/* =========================================
+   17. 모션 접근성
 ========================================= */
 
 @media (prefers-reduced-motion: reduce) {
